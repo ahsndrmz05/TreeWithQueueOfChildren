@@ -1,0 +1,203 @@
+// QTree Class
+
+public class QTree<T> {
+	// A generic node class for the internal linked list of the custom Queue
+	static class QueueNode<T> {
+	    T data;
+	    QueueNode<T> next;
+	    public QueueNode(T t) {
+	        data = t;
+	        next = null;
+	    }
+	}
+	// to store children of a tree node dynamically
+	static class MyQueue<T> {
+	    private QueueNode<T> head ,tail;
+	    public MyQueue() {
+	        head = tail = null;
+	    }
+	    // Adds an element to the end of the queue (enqueue)
+	    public void enqueue(T t) {
+	        QueueNode<T> newest = new QueueNode<>(t);
+	        if (tail == null) {
+	            head = tail = newest;
+	        } else {
+	            tail.next = newest;
+	            tail = newest;
+	        }
+	    }
+	    // Helper method to get the head of the queue for traversal
+	    public QueueNode<T> getHead() {
+	        return head;
+	    }
+	    // Removes a specific element from the queue.
+	    // Necessary for the deleteNode operation in the tree.
+	    public boolean remove(T t) {
+	        QueueNode<T> current = head;
+	        QueueNode<T> prev = null;
+
+	        while (current != null) {
+	            if (current.data.equals(t)) {
+	                // Found the node to remove
+	                if (prev == null) {
+	                    // Removing head
+	                    head = current.next;
+	                    if (head == null) {
+	                        tail = null;
+	                    }
+	                } else {
+	                    // Removing a middle or last node
+	                    prev.next = current.next;
+	                    if (current == tail) {
+	                        tail = prev;
+	                    }
+	                }
+	                return true;
+	            }
+	            prev = current;
+	            current = current.next;
+	        }
+	        return false;
+	    }
+
+	    // Checks if queue is empty
+	    public boolean isEmpty() {
+	        return head == null;
+	    }
+	}
+
+	// Node class for the Tree
+	static class Node<T> {
+	    T data;
+	    Node<T> parent;
+	    MyQueue<Node<T>> childrenList; 
+	    public Node(T t) {
+	        data = t;
+	        parent = null;
+	        childrenList = new MyQueue<>();
+	    }
+	    
+	    // Helper method to add a child easily and set its parent
+	    public void addChild(Node<T> child) {
+	        child.parent = this;
+	        childrenList.enqueue(child);
+	    }
+	}
+    // Constructor with no parameters
+    public QTree() {}
+    // Method to find a node with a specific value in the tree
+    // Uses recursion to traverse children
+    public Node<T> Find(Node<T> root, T value) {
+        if (root == null) {
+            return null;
+        }
+        // Check if current root is the target
+        if (root.data.equals(value)) {
+            return root;
+        }
+        // Iterate through the children queue using the custom list node
+        QueueNode<Node<T>> currentChildNode = root.childrenList.getHead();
+        while (currentChildNode != null) {
+            // Recursive call for each child
+            Node<T> result = Find(currentChildNode.data, value);
+            if (result != null) {
+                return result; // Found it in the subtree
+            }
+            currentChildNode = currentChildNode.next;
+        }
+        return null; // Not found in this branch
+    }
+    // Method to delete a node with the given value from the tree
+    public void deleteNode(Node<T> root, T deletedValue) {
+        if (root == null) {
+            System.out.println("Tree is empty.");
+            return;
+        }
+        // Step 1: Find the node to delete
+        Node<T> targetNode = Find(root, deletedValue);
+        if (targetNode == null) {
+            System.out.println("Node with value " + deletedValue + " not found.");
+            return;
+        }
+        // Step 2: Check if it's the root
+        if (targetNode == root) {
+            System.out.println("Cannot delete the root node via this method (parent is null).");
+            // In a real scenario, you might nullify the root reference in the main class
+            return;
+        }
+        // Step 3: Remove the node from its parent's children list
+        // Since we have a parent pointer, we can access the parent directly.
+        Node<T> parent = targetNode.parent;
+        boolean removed = parent.childrenList.remove(targetNode);
+        if (removed) {
+            System.out.println("Node " + deletedValue + " successfully deleted from parent " + parent.data + ".");
+            // Optional: Set target's parent to null to fully detach
+            targetNode.parent = null;
+        } else {
+            System.out.println("Error removing node.");
+        }
+    }
+    // Main method to test the implementation
+    public static void main(String[] args) {
+        QTree<Integer> tree = new QTree<>();
+        // Creating the tree shown in the homework diagram 
+        // Create all nodes
+        Node<Integer> root = new Node<>(10);        
+        Node<Integer> n15 = new Node<>(15);
+        Node<Integer> n25 = new Node<>(25); 
+        Node<Integer> n2 = new Node<>(2);
+        Node<Integer> n7 = new Node<>(7);
+        Node<Integer> n6 = new Node<>(6);
+        Node<Integer> n9 = new Node<>(9);
+        Node<Integer> n5 = new Node<>(5);
+        Node<Integer> n12 = new Node<>(12);
+        // Build structure (Add children)
+        // Root children: 15, 25
+        root.addChild(n15);
+        root.addChild(n25);
+        // 15's children: 2, 7, 6
+        n15.addChild(n2);
+        n15.addChild(n7);
+        n15.addChild(n6);
+        // 25's children: 9
+        n25.addChild(n9);
+        // 7's children: 5, 12
+        n7.addChild(n5);
+        n7.addChild(n12);
+        System.out.println("Tree Created");
+        System.out.println("Testing Find Method");
+        int searchVal1 = 12;
+        Node<Integer> found1 = tree.Find(root, searchVal1);
+        if (found1 != null) {
+            System.out.println("Found node: " + found1.data + " (Parent: " + found1.parent.data + ")");
+        } else {
+            System.out.println("Node " + searchVal1 + " not found.");
+        }
+        int searchVal2 = 99; // Not in tree
+        Node<Integer> found2 = tree.Find(root, searchVal2);
+        if (found2 != null) {
+            System.out.println("Found node: " + found2.data);
+        } else {
+            System.out.println("Node " + searchVal2 + " not found.");
+        }
+        System.out.println("Testing deleteNode Method");
+        // Delete leaf node 6
+        tree.deleteNode(root, 6);
+        // Verify deletion by trying to find it again
+        if (tree.Find(root, 6) == null) {
+            System.out.println("Verification: Node 6 is no longer in the tree.");
+        } else {
+            System.out.println("Verification: Node 6 still exists!");
+        }
+        // Delete subtree parent 7 (should remove 7 and effectively detach 5 and 12)
+        tree.deleteNode(root, 7);
+        // Verify deletion of 7
+        if (tree.Find(root, 7) == null) {
+             System.out.println("Verification: Node 7 is no longer in the tree.");
+        }
+        // Verify that children of 7 (e.g., 5) are also no longer reachable from root
+        if (tree.Find(root, 5) == null) {
+            System.out.println("Verification: Child node 5 is no longer reachable from root.");
+        }
+    }
+}
